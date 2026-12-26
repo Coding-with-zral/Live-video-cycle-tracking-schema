@@ -1,18 +1,31 @@
 services:
   video-pipeline:
-    build: .
-    image: kevin10x/live-video-cycle-tracking:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: live-video-cycle-tracking:latest
     container_name: video-pipeline
     ports:
-      - "4100:4100"
+      - "${PORT:-3000}:3000"
     environment:
-      PORT: 4100
-      CORS_ORIGIN: "*"
-      # Platform credentials (real adapters). Leave unset to run simulated.
+      NODE_ENV: production
+      PORT: 3000
+      CORS_ORIGIN: "${CORS_ORIGIN:-*}"
       YOUTUBE_API_KEY: "${YOUTUBE_API_KEY:-}"
       YOUTUBE_CHANNEL_ID: "${YOUTUBE_CHANNEL_ID:-}"
+      YOUTUBE_UPLOAD_TOKEN: "${YOUTUBE_UPLOAD_TOKEN:-}"
       TIKTOK_ACCESS_TOKEN: "${TIKTOK_ACCESS_TOKEN:-}"
       TIKTOK_OPEN_ID: "${TIKTOK_OPEN_ID:-}"
-    volumes:
-      - ./data:/app/data
+      INSTAGRAM_ACCESS_TOKEN: "${INSTAGRAM_ACCESS_TOKEN:-}"
+      X_API_KEY: "${X_API_KEY:-}"
+      X_API_SECRET: "${X_API_SECRET:-}"
+      FACEBOOK_ACCESS_TOKEN: "${FACEBOOK_ACCESS_TOKEN:-}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped

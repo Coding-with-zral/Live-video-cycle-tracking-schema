@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CycleTrack — Cross-Platform Video Pipeline</title>
+  <meta name="description" content="Publish videos across YouTube, TikTok, Instagram, X, and Facebook with schema-validated cycle tracking, trend analytics, schedules, webhooks, and custom optimization rules." />
+  <meta property="og:title" content="CycleTrack — Cross-Platform Video Pipeline" />
+  <meta property="og:description" content="Track multi-platform publish cycles over time, automate repost queues, configure webhook alerts, and test fault recovery." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('cycletrack-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="auth-gate" class="auth-gate" hidden>
+    <div class="auth-card">
+      <div class="brand-wordmark" style="margin-bottom: 8px;">CycleTrack</div>
+      <h1 class="auth-title">Sign in to your video pipeline workspace</h1>
+      <p class="auth-subtitle">Your videos, cycle histories, repost schedules, webhook endpoints, and custom optimization rules sync privately to your account.</p>
+      <button type="button" id="btn-google-signin" class="btn btn-primary btn-full">Continue with Google</button>
+      <p id="auth-error" class="form-error" hidden></p>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell" hidden>
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <a href="#overview" class="brand-wordmark">CycleTrack</a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="overview">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="nav-item" data-view="videos">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><polygon points="22 7 17 12 22 17 22 7"/></svg>
+          <span>Videos</span>
+        </button>
+        <button type="button" class="nav-item" data-view="cycles">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span>Cycles</span>
+        </button>
+        <button type="button" class="nav-item" data-view="schedules">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Schedules</span>
+        </button>
+        <button type="button" class="nav-item" data-view="webhooks">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a3 3 0 0 0-3-3H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H9a3 3 0 0 1-3-3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <span>Webhooks</span>
+        </button>
+        <button type="button" class="nav-item" data-view="rules">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>Rules &amp; Testing</span>
+        </button>
+        <button type="button" class="nav-item" data-view="validator">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Validator</span>
+        </button>
+        <button type="button" class="nav-item" data-view="platforms">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
+          <span>Platforms</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="user-summary" class="user-summary"></div>
+        <button type="button" id="btn-export-csv-sidebar" class="sidebar-link-btn">Export Cycles CSV</button>
+        <button type="button" id="btn-signout" class="sidebar-link-btn">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Open navigation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="breadcrumb" id="breadcrumb">
+            <span class="breadcrumb-root">Pipeline</span>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span class="breadcrumb-current" id="breadcrumb-current">Overview</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle light or dark theme">
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button type="button" id="btn-run-cycle-top" class="btn btn-primary">Run Cycle</button>
+        </div>
+      </header>
+
+      <main class="content" id="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Run Cycle Modal -->
+  <div id="modal-run-cycle" class="modal-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="modal-run-cycle-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-run-cycle-title">Run Publish Cycle</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-run-cycle" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-run-cycle" class="modal-body">
+        <div class="segmented-control" role="tablist" aria-label="Video source mode">
+          <button type="button" class="seg-btn active" data-source-mode="library" role="tab" aria-selected="true">Library Video</button>
+          <button type="button" class="seg-btn" data-source-mode="inline" role="tab" aria-selected="false">Inline Video</button>
+        </div>
+
+        <div id="source-library-fields" class="form-section">
+          <label class="field">
+            <span>Select Video</span>
+            <select id="cycle-video-select" name="video_id"></select>
+          </label>
+        </div>
+
+        <div id="source-inline-fields" class="form-section" hidden>
+          <label class="field">
+            <span>Title</span>
+            <input type="text" id="inline-title" placeholder="Summer launch teaser" maxlength="200" />
+          </label>
+          <label class="field">
+            <span>File URL or Path</span>
+            <input type="text" id="inline-path" placeholder="https://cdn.example.com/teaser.mp4" maxlength="1000" />
+          </label>
+          <div class="field-grid-3">
+            <label class="field">
+              <span>Duration (sec)</span>
+              <input type="number" id="inline-duration" min="1" max="86400" value="30" />
+            </label>
+            <label class="field">
+              <span>Width (px)</span>
+              <input type="number" id="inline-width" min="1" max="16384" value="1080" />
+            </label>
+            <label class="field">
+              <span>Height (px)</span>
+              <input type="number" id="inline-height" min="1" max="16384" value="1920" />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <span class="field-label">Target Platforms</span>
+          <div id="cycle-platforms-grid" class="checkbox-grid"></div>
+        </div>
+
+        <p id="cycle-fault-notice" class="meta-line state-warn" hidden></p>
+        <p id="cycle-form-error" class="form-error" hidden></p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-run-cycle">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-cycle">Run Cycle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Video Modal -->
+  <div id="modal-add-video" class="modal-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="modal-add-video-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-add-video-title">Add Video</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-add-video" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-add-video" class="modal-body">
+        <label class="field">
+          <span>Title</span>
+          <input type="text" id="video-title" required maxlength="200" placeholder="Quarterly product update" />
+        </label>
+        <label class="field">
+          <span>Description</span>
+          <textarea id="video-description" rows="2" maxlength="2000" placeholder="Concise summary for platform descriptions"></textarea>
+        </label>
+        <label class="field">
+          <span>File URL or Path</span>
+          <input type="text" id="video-file-path" maxlength="1000" placeholder="https://cdn.example.com/assets/update.mp4" />
+        </label>
+        <label class="field">
+          <span>Tags (comma separated)</span>
+          <input type="text" id="video-tags" placeholder="launch, product, demo" />
+        </label>
+        <div class="field-grid-4">
+          <label class="field">
+            <span>Duration (s)</span>
+            <input type="number" id="video-duration" min="1" max="86400" value="45" />
+          </label>
+          <label class="field">
+            <span>Width</span>
+            <input type="number" id="video-width" min="1" max="16384" value="1080" />
+          </label>
+          <label class="field">
+            <span>Height</span>
+            <input type="number" id="video-height" min="1" max="16384" value="1920" />
+          </label>
+          <label class="field">
+            <span>FPS</span>
+            <input type="number" id="video-fps" min="1" max="240" value="30" />
+          </label>
+        </div>
+        <p id="video-form-error" class="form-error" hidden></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-add-video">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-video">Save Video</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bulk Import Modal -->
+  <div id="modal-bulk-import" class="modal-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="modal-bulk-import-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="modal-bulk-import-title">Bulk Import Videos</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-bulk-import" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="meta-line">Paste CSV rows (header: <span class="mono">title,file_path,duration,width,height,fps,tags</span>) or a JSON array of video objects (up to 50 rows), or upload a file.</p>
+        <div class="toolbar-left">
+          <input type="file" id="bulk-file-input" accept=".csv,.json,.txt" />
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-load-bulk-sample">Load Sample CSV</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-preview-bulk">Validate Preview</button>
+        </div>
+        <textarea id="bulk-input" class="code-editor" style="min-height: 180px;" spellcheck="false" placeholder="title,file_path,duration,width,height,fps,tags"></textarea>
+        <div id="bulk-preview-container"></div>
+        <p id="bulk-error" class="form-error" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-bulk-import">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-commit-bulk" disabled>Import Valid Videos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Schedule Modal -->
+  <div id="modal-add-schedule" class="modal-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="modal-add-schedule-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-add-schedule-title">Create Repost Schedule</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-add-schedule" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-add-schedule" class="modal-body">
+        <label class="field">
+          <span>Schedule Label</span>
+          <input type="text" id="schedule-label" required maxlength="160" placeholder="Morning vertical repost" />
+        </label>
+        <label class="field">
+          <span>Video</span>
+          <select id="schedule-video-select" required></select>
+        </label>
+        <div class="field-grid-2">
+          <label class="field">
+            <span>Cadence</span>
+            <select id="schedule-cadence">
+              <option value="once">One-time</option>
+              <option value="hourly">Hourly</option>
+              <option value="daily" selected>Daily</option>
+              <option value="weekly">Weekly</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>First Run Delay (min)</span>
+            <input type="number" id="schedule-delay" min="1" max="43200" value="60" />
+          </label>
+        </div>
+        <div class="form-section">
+          <span class="field-label">Target Platforms</span>
+          <div id="schedule-platforms-grid" class="checkbox-grid"></div>
+        </div>
+        <p id="schedule-form-error" class="form-error" hidden></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-add-schedule">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-schedule">Save Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Webhook Modal -->
+  <div id="modal-add-webhook" class="modal-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="modal-add-webhook-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-add-webhook-title">Add Webhook Endpoint</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-add-webhook" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-add-webhook" class="modal-body">
+        <label class="field">
+          <span>Label</span>
+          <input type="text" id="webhook-label" required maxlength="120" placeholder="Growth Slack Relay" />
+        </label>
+        <label class="field">
+          <span>Endpoint URL (HTTPS recommended)</span>
+          <input type="url" id="webhook-url" required maxlength="500" placeholder="https://example.com/hooks/cycletrack" />
+        </label>
+        <label class="field">
+          <span>Signing Secret (optional)</span>
+          <input type="password" id="webhook-secret" maxlength="256" placeholder="Used to sign X-CycleTrack-Signature" />
+        </label>
+        <div class="form-section">
+          <span class="field-label">Subscribed Events</span>
+          <div class="checkbox-grid" id="webhook-events-grid">
+            <label class="check-option"><input type="checkbox" name="wh-event" value="cycle.completed" checked /><span><span class="check-option-title">cycle.completed</span><span class="check-option-meta">Clean publish finished</span></span></label>
+            <label class="check-option"><input type="checkbox" name="wh-event" value="cycle.failed" checked /><span><span class="check-option-title">cycle.failed</span><span class="check-option-meta">Cycle recorded errors</span></span></label>
+            <label class="check-option"><input type="checkbox" name="wh-event" value="alert.threshold" checked /><span><span class="check-option-title">alert.threshold</span><span class="check-option-meta">Views/retention below rule</span></span></label>
+            <label class="check-option"><input type="checkbox" name="wh-event" value="test.ping" /><span><span class="check-option-title">test.ping</span><span class="check-option-meta">Manual test deliveries</span></span></label>
+          </div>
+        </div>
+        <p id="webhook-form-error" class="form-error" hidden></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-add-webhook">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-webhook">Save Webhook</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cycle Detail Drawer -->
+  <div id="drawer-cycle" class="drawer-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="drawer-cycle-title">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawer-cycle-title">Cycle Details</h2>
+          <p id="drawer-cycle-subtitle" class="meta-line mono"></p>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-drawer" aria-label="Close details">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body" id="drawer-cycle-body"></div>
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-secondary" id="btn-copy-cycle-json">Copy JSON</button>
+        <button type="button" class="btn btn-secondary" id="btn-download-cycle-json">Download JSON</button>
+        <button type="button" class="btn btn-danger" id="btn-delete-cycle">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cycle Compare Modal -->
+  <div id="modal-compare" class="modal-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="modal-compare-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="modal-compare-title">Compare Cycles</h2>
+        <button type="button" class="icon-btn" data-close-modal="modal-compare" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-compare-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="modal-compare">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

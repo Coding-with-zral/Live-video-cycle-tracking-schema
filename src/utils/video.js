@@ -18,7 +18,7 @@ export function fingerprintVideo(video) {
 
 // Every platform prefers a slightly different aspect ratio / length. We derive
 // a per-platform "variant" of the source video so optimizations are auditable.
-const VARIANT_PROFILES = {
+export const VARIANT_PROFILES = {
   youtube: { aspect: '16:9', maxDuration: 3600, label: 'standard' },
   tiktok: { aspect: '9:16', maxDuration: 60, label: 'vertical-short' },
   instagram: { aspect: '4:5', maxDuration: 90, label: 'portrait' },

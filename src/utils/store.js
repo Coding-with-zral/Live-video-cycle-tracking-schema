@@ -105,3 +105,111 @@ export async function recordCycle(id, status, errors, insights, recommendations)
     ]
   );
 }
+
+export async function deleteCycle(id) {
+  await run('DELETE FROM pubs WHERE cycle_id = ?', [id]);
+  const r = await run('DELETE FROM cycles WHERE id = ?', [id]);
+  return r.changes > 0;
+}
+
+export async function deleteVideo(id) {
+  const r = await run('DELETE FROM videos WHERE id = ?', [id]);
+  return r.changes > 0;
+}
+
+export async function getOverviewStats() {
+  const totalCyclesRow = await get('SELECT COUNT(*) as total FROM cycles');
+  const totalVideosRow = await get('SELECT COUNT(*) as total FROM videos');
+  const pubs = await all('SELECT * FROM pubs');
+  const { cycles } = await listCycles({ limit: 50, offset: 0 });
+
+  let totalViews = 0;
+  let totalLikes = 0;
+  let totalShares = 0;
+  let totalComments = 0;
+  let retentionSum = 0;
+  let retentionCount = 0;
+  let errorCount = 0;
+
+  const byPlatform = {};
+  for (const c of cycles) {
+    errorCount += (c.errors || []).length;
+  }
+
+  for (const p of pubs) {
+    const m = JSON.parse(p.metrics_json || '{}');
+    const views = Number(m.views || 0);
+    const likes = Number(m.likes || 0);
+    const shares = Number(m.shares || 0);
+    const comments = Number(m.comments || 0);
+    const retention = typeof m.retentionRate === 'number' ? m.retentionRate : null;
+
+    totalViews += views;
+    totalLikes += likes;
+    totalShares += shares;
+    totalComments += comments;
+    if (retention !== null) {
+      retentionSum += retention;
+      retentionCount += 1;
+    }
+
+    if (!byPlatform[p.platform]) {
+      byPlatform[p.platform] = {
+        platform: p.platform,
+        pubs: 0,
+        live: 0,
+        failed: 0,
+        views: 0,
+        likes: 0,
+        shares: 0,
+        comments: 0,
+        retentionSum: 0,
+        retentionCount: 0,
+        ctrSum: 0,
+        ctrCount: 0,
+      };
+    }
+    const bucket = byPlatform[p.platform];
+    bucket.pubs += 1;
+    if (p.status === 'live' || p.status === 'published') bucket.live += 1;
+    if (p.status === 'failed') bucket.failed += 1;
+    bucket.views += views;
+    bucket.likes += likes;
+    bucket.shares += shares;
+    bucket.comments += comments;
+    if (retention !== null) {
+      bucket.retentionSum += retention;
+      bucket.retentionCount += 1;
+    }
+    if (typeof m.ctr === 'number') {
+      bucket.ctrSum += m.ctr;
+      bucket.ctrCount += 1;
+    }
+  }
+
+  const platformBreakdown = Object.values(byPlatform).map((b) => ({
+    platform: b.platform,
+    pubs: b.pubs,
+    live: b.live,
+    failed: b.failed,
+    views: b.views,
+    likes: b.likes,
+    shares: b.shares,
+    comments: b.comments,
+    avgRetention: b.retentionCount ? +(b.retentionSum / b.retentionCount).toFixed(4) : 0,
+    avgCtr: b.ctrCount ? +(b.ctrSum / b.ctrCount).toFixed(4) : 0,
+    engagementRate: b.views > 0 ? +(((b.likes + b.comments * 3 + b.shares * 5) / b.views) * 100).toFixed(2) : 0,
+  }));
+
+  return {
+    totalCycles: totalCyclesRow ? totalCyclesRow.total : 0,
+    totalVideos: totalVideosRow ? totalVideosRow.total : 0,
+    totalViews,
+    totalLikes,
+    totalShares,
+    totalComments,
+    avgRetention: retentionCount ? +(retentionSum / retentionCount).toFixed(4) : 0,
+    errorCount,
+    platformBreakdown,
+  };
+}

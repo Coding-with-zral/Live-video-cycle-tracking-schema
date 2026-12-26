@@ -1,32 +1,34 @@
-# Stage 1: build dependencies (compile native sqlite3 bindings)
-FROM node:20-bookworm-slim AS builder
+# Stage 1: install production dependencies
+FROM node:22-bookworm-slim AS deps
 WORKDIR /app
-
-RUN apt-get update -qq \
-  && apt-get install -y -qq --no-install-recommends python3 make g++ \
-  && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json* ./
-RUN npm ci --omit=dev || npm install --omit=dev
+RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi \
+  && npm cache clean --force
 
-# Stage 2: runtime
-FROM node:20-bookworm-slim AS runtime
+# Stage 2: minimal non-root production runtime
+FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
 
-ENV NODE_ENV=production PORT=4100
+ENV NODE_ENV=production \
+    PORT=3000
 
-# minimal runtime deps (sqlite needs some shared libs; prebuilt node binaries are self-sufficient)
 RUN apt-get update -qq \
   && apt-get install -y -qq --no-install-recommends ca-certificates tini \
   && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /app/node_modules ./node_modules
-COPY package.json ./
-COPY src ./src
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node package.json ./
+COPY --chown=node:node firebase-applet-config.json* ./
+COPY --chown=node:node src ./src
+COPY --chown=node:node public ./public
 
-RUN mkdir -p /app/data
+USER node
 
-EXPOSE 4100
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "src/server.js"]

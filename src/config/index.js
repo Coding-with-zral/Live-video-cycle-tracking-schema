@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultDb = path.resolve(__dirname, '..', '..', 'data', 'video-pipeline.db');
 
 export const config = {
-  port: parseInt(process.env.PORT || '4100', 10),
+  port: parseInt(process.env.PORT || '3000', 10),
   corsOrigin: process.env.CORS_ORIGIN || '*',
   dbPath: process.env.DB_PATH || defaultDb,
 

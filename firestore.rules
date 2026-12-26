@@ -1,0 +1,297 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidPlatformList(val) {
+      return val is list
+        && val.size() >= 1
+        && val.size() <= 5
+        && val.hasOnly(['youtube', 'tiktok', 'instagram', 'x', 'facebook']);
+    }
+
+    function isValidWebhookEventList(val) {
+      return val is list
+        && val.size() >= 1
+        && val.size() <= 4
+        && val.hasOnly(['cycle.completed', 'cycle.failed', 'alert.threshold', 'test.ping']);
+    }
+
+    function isValidVideo(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'duration', 'width', 'height', 'fps', 'video_fingerprint', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'description', 'tags', 'file_path', 'duration', 'width', 'height', 'fps', 'audio_spec', 'video_fingerprint', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isBoundedString(data.title, 1, 200)
+        && isOptionalString(data, 'description', 2000)
+        && (!('tags' in data) || isValidStringList(data.tags, 20))
+        && isOptionalString(data, 'file_path', 1000)
+        && data.duration is number && data.duration >= 0 && data.duration <= 86400
+        && data.width is int && data.width >= 1 && data.width <= 16384
+        && data.height is int && data.height >= 1 && data.height <= 16384
+        && data.fps is int && data.fps >= 1 && data.fps <= 240
+        && isOptionalString(data, 'audio_spec', 100)
+        && data.video_fingerprint is string && data.video_fingerprint.matches('^[a-f0-9]{64}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCycle(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'cycle_id', 'video_fingerprint', 'timestamp_utc', 'trigger_source',
+          'platforms', 'errors', 'optimization_insights', 'next_cycle_recommendations',
+          'total_views', 'avg_retention', 'engagement_rate', 'has_errors', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'cycle_id', 'video_id', 'video_title', 'video_fingerprint', 'timestamp_utc',
+          'trigger_source', 'platforms', 'errors', 'optimization_insights',
+          'next_cycle_recommendations', 'total_views', 'avg_retention', 'engagement_rate',
+          'has_errors', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.cycle_id)
+        && isOptionalString(data, 'video_id', 128)
+        && isOptionalString(data, 'video_title', 200)
+        && data.video_fingerprint is string && data.video_fingerprint.matches('^[a-f0-9]{64}$')
+        && isBoundedString(data.timestamp_utc, 10, 64)
+        && data.trigger_source in ['manual', 'repost', 'batch', 'schedule']
+        && data.platforms is map && data.platforms.size() <= 5
+        && data.errors is list && data.errors.size() <= 20
+        && data.optimization_insights is list && data.optimization_insights.size() <= 30
+        && data.next_cycle_recommendations is list && data.next_cycle_recommendations.size() <= 30
+        && data.total_views is int && data.total_views >= 0
+        && data.avg_retention is number && data.avg_retention >= 0 && data.avg_retention <= 1
+        && data.engagement_rate is number && data.engagement_rate >= 0 && data.engagement_rate <= 1000
+        && data.has_errors is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSchedule(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'label', 'videoId', 'videoTitle', 'platforms', 'cadence',
+          'intervalMinutes', 'enabled', 'nextRunAtMs', 'runCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'label', 'videoId', 'videoTitle', 'platforms', 'cadence',
+          'intervalMinutes', 'enabled', 'nextRunAtMs', 'lastRunAtMs', 'lastCycleId',
+          'runCount', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isBoundedString(data.label, 1, 160)
+        && isValidId(data.videoId)
+        && isBoundedString(data.videoTitle, 0, 200)
+        && isValidPlatformList(data.platforms)
+        && data.cadence in ['once', 'hourly', 'daily', 'weekly']
+        && data.intervalMinutes is int && data.intervalMinutes >= 5 && data.intervalMinutes <= 43200
+        && data.enabled is bool
+        && data.nextRunAtMs is int && data.nextRunAtMs >= 0
+        && (!('lastRunAtMs' in data) || (data.lastRunAtMs is int && data.lastRunAtMs >= 0))
+        && isOptionalString(data, 'lastCycleId', 64)
+        && data.runCount is int && data.runCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWebhook(data, userId) {
+      return data.keys().hasAll(['ownerId', 'label', 'url', 'events', 'enabled', 'hasSecret', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'label', 'url', 'events', 'enabled', 'hasSecret', 'secretValue', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isBoundedString(data.label, 1, 120)
+        && isBoundedString(data.url, 8, 500) && data.url.matches('^https?://.+')
+        && isValidWebhookEventList(data.events)
+        && data.enabled is bool
+        && data.hasSecret is bool
+        && isOptionalString(data, 'secretValue', 256)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWebhookLog(data, userId) {
+      return data.keys().hasAll(['ownerId', 'webhookId', 'webhookLabel', 'event', 'statusCode', 'success', 'latencyMs', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'webhookId', 'webhookLabel', 'event', 'statusCode', 'success', 'latencyMs', 'error', 'createdAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.webhookId)
+        && isBoundedString(data.webhookLabel, 0, 120)
+        && data.event in ['cycle.completed', 'cycle.failed', 'alert.threshold', 'test.ping']
+        && data.statusCode is int && data.statusCode >= 0 && data.statusCode <= 599
+        && data.success is bool
+        && data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 120000
+        && isOptionalString(data, 'error', 300)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRulesSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'breakoutViews', 'breakoutScore', 'underperformerRatio',
+          'lowRetentionFloor', 'republishViewsThreshold', 'republishSharesThreshold',
+          'alertMinViews', 'alertMinRetention', 'faultModes', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'breakoutViews', 'breakoutScore', 'underperformerRatio',
+          'lowRetentionFloor', 'republishViewsThreshold', 'republishSharesThreshold',
+          'alertMinViews', 'alertMinRetention', 'faultModes', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.breakoutViews is int && data.breakoutViews >= 1 && data.breakoutViews <= 100000000
+        && data.breakoutScore is number && data.breakoutScore >= 0 && data.breakoutScore <= 1000
+        && data.underperformerRatio is number && data.underperformerRatio >= 0.05 && data.underperformerRatio <= 0.95
+        && data.lowRetentionFloor is number && data.lowRetentionFloor >= 0.05 && data.lowRetentionFloor <= 0.95
+        && data.republishViewsThreshold is int && data.republishViewsThreshold >= 0 && data.republishViewsThreshold <= 100000000
+        && data.republishSharesThreshold is int && data.republishSharesThreshold >= 0 && data.republishSharesThreshold <= 10000000
+        && data.alertMinViews is int && data.alertMinViews >= 0 && data.alertMinViews <= 100000000
+        && data.alertMinRetention is number && data.alertMinRetention >= 0 && data.alertMinRetention <= 1
+        && data.faultModes is map && data.faultModes.size() <= 5
+        && data.faultModes.keys().hasOnly(['youtube', 'tiktok', 'instagram', 'x', 'facebook'])
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/videos/{videoId} {
+      allow get: if isOwner(userId) && isValidId(videoId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(videoId)
+        && isValidVideo(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(videoId)
+        && isValidVideo(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'tags', 'file_path', 'duration', 'width', 'height', 'fps', 'audio_spec', 'video_fingerprint', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(videoId);
+    }
+
+    match /users/{userId}/cycles/{cycleId} {
+      allow get: if isOwner(userId) && isValidId(cycleId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(cycleId)
+        && isValidCycle(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(cycleId);
+    }
+
+    match /users/{userId}/schedules/{scheduleId} {
+      allow get: if isOwner(userId) && isValidId(scheduleId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(scheduleId)
+        && isValidSchedule(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/videos/$(incoming().videoId));
+      allow update: if isOwner(userId)
+        && isValidId(scheduleId)
+        && isValidSchedule(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['label', 'platforms', 'cadence', 'intervalMinutes', 'nextRunAtMs', 'enabled', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['lastRunAtMs', 'lastCycleId', 'runCount', 'nextRunAtMs', 'enabled', 'updatedAt'])
+        );
+      allow delete: if isOwner(userId) && isValidId(scheduleId);
+    }
+
+    match /users/{userId}/webhooks/{webhookId} {
+      allow get: if isOwner(userId) && isValidId(webhookId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(webhookId)
+        && isValidWebhook(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(webhookId)
+        && isValidWebhook(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['label', 'url', 'events', 'enabled', 'hasSecret', 'secretValue', 'updatedAt'])
+        );
+      allow delete: if isOwner(userId) && isValidId(webhookId);
+    }
+
+    match /users/{userId}/webhookLogs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(logId)
+        && isValidWebhookLog(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && settingId == 'rules';
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && settingId == 'rules'
+        && isValidRulesSettings(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && settingId == 'rules'
+        && isValidRulesSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'breakoutViews', 'breakoutScore', 'underperformerRatio', 'lowRetentionFloor',
+          'republishViewsThreshold', 'republishSharesThreshold', 'alertMinViews',
+          'alertMinRetention', 'faultModes', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && settingId == 'rules';
+    }
+  }
+}

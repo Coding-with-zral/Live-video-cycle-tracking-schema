@@ -26,16 +26,26 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           source: "."
-          target: "~/apps"
+          target: "~/apps/live-video-cycle-tracking-schema"
 
-      - name: Build and restart on server
+      - name: Build, restart, and verify health on server
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
+            set -e
             cd ~/apps/live-video-cycle-tracking-schema
-            docker compose down || true
-            docker compose up -d --build
-            docker image prune -f || true
+            docker compose up -d --build --remove-orphans
+            for i in $(seq 1 20); do
+              if curl -fsS http://127.0.0.1:${PORT:-3000}/api/health > /dev/null; then
+                echo "Deployment healthy on port ${PORT:-3000}."
+                docker image prune -f || true
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "Health check failed after deploy!"
+            docker compose logs --tail=50
+            exit 1

@@ -314,3 +314,150 @@ test('a real metrics call that fails is recorded, not silently faked', async () 
     globalThis.fetch = originalFetch;
   }
 });
+
+test('serves overview stats and platform details', async () => {
+  const ov = await call('GET', '/api/overview');
+  assert.equal(ov.status, 200);
+  assert.ok(ov.json.data.totalCycles >= 1);
+  assert.ok(Array.isArray(ov.json.data.platformBreakdown));
+
+  const details = await call('GET', '/api/cycles/platforms/details');
+  assert.equal(details.status, 200);
+  assert.equal(details.json.data.length, 5);
+  assert.ok(details.json.data.every((p) => p.aspect && p.maxDuration && Array.isArray(p.envVars)));
+});
+
+test('exports cycle JSON and CSV and supports deleting videos and cycles', async () => {
+  const vRes = await call('POST', '/api/videos', { title: 'Temp export video', duration: 25 });
+  assert.equal(vRes.status, 201);
+  assert.equal(vRes.json.data.video_fingerprint.length, 64);
+  const tempVideoId = vRes.json.data.id;
+
+  const cRes = await call('POST', '/api/cycles', { video_id: tempVideoId, platforms: ['youtube'] });
+  assert.equal(cRes.status, 201);
+  const tempCycleId = cRes.json.data.cycle_id;
+
+  const jsonExport = await fetch(`${base}/api/cycles/${tempCycleId}/export`);
+  assert.equal(jsonExport.status, 200);
+  assert.match(jsonExport.headers.get('content-disposition') || '', /attachment/);
+  const exported = await jsonExport.json();
+  assert.equal(exported.cycle_id, tempCycleId);
+
+  const csvExport = await fetch(`${base}/api/cycles/export/csv`);
+  assert.equal(csvExport.status, 200);
+  assert.match(csvExport.headers.get('content-type') || '', /text\/csv/);
+  const csvText = await csvExport.text();
+  assert.ok(csvText.includes(tempCycleId));
+
+  const delCycle = await call('DELETE', `/api/cycles/${tempCycleId}`);
+  assert.equal(delCycle.status, 200);
+  const goneCycle = await call('GET', `/api/cycles/${tempCycleId}`);
+  assert.equal(goneCycle.status, 404);
+
+  const delVideo = await call('DELETE', `/api/videos/${tempVideoId}`);
+  assert.equal(delVideo.status, 200);
+});
+
+test('serves the CycleTrack dashboard HTML at root', async () => {
+  const res = await fetch(`${base}/`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') || '', /text\/html/);
+  const html = await res.text();
+  assert.ok(html.includes('CycleTrack'));
+});
+
+test('supports stateless cycle execution with fault injection and custom rules', async () => {
+  const beforeList = await call('GET', '/api/cycles?limit=100');
+  const beforeCount = beforeList.json.meta.total;
+
+  const res = await call('POST', '/api/cycles/run-stateless', {
+    video: { title: 'Fault test clip', file_path: 'https://cdn.example.com/ft.mp4', duration: 30 },
+    platforms: ['youtube', 'tiktok'],
+    faultModes: { youtube: 'http_503', tiktok: 'metrics_unavailable' },
+    rules: { alertMinViews: 999999999 },
+  });
+  assert.equal(res.status, 201);
+  assert.equal(res.json.data.cycle.platforms.youtube.status, 'failed');
+  assert.ok(res.json.data.cycle.errors.some((e) => e.code === 'SIM_HTTP_503'));
+  assert.ok(res.json.data.cycle.errors.some((e) => e.code === 'METRICS_UNAVAILABLE'));
+  assert.ok(res.json.data.alerts.length >= 1);
+
+  const afterList = await call('GET', '/api/cycles?limit=100');
+  assert.equal(afterList.json.meta.total, beforeCount, 'stateless execution must not persist to in-memory DB');
+});
+
+test('previews custom optimization rules without creating a cycle', async () => {
+  const res = await call('POST', '/api/cycles/preview-rules', {
+    platforms: {
+      youtube: { status: 'live', metrics_1h: { views: 800, likes: 40, shares: 5, comments: 2, retentionRate: 0.4, ctr: 0.05 } },
+    },
+    rules: { alertMinViews: 1000, lowRetentionFloor: 0.5 },
+  });
+  assert.equal(res.status, 200);
+  assert.ok(res.json.data.optimization_insights.some((i) => i.type === 'retention'));
+  assert.ok(res.json.data.alerts.some((a) => a.metric === 'views'));
+});
+
+test('validates bulk video import rows and rejects unsafe file paths', async () => {
+  const res = await call('POST', '/api/videos/bulk-validate', {
+    videos: [
+      { title: 'Good short', file_path: 'https://cdn.example.com/a.mp4', duration: 30, tags: 'demo|launch' },
+      { title: '', duration: 20 },
+      { title: 'Bad scheme', file_path: 'javascript:alert(1)', duration: 20 },
+    ],
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.json.data.valid.length, 1);
+  assert.equal(res.json.data.invalid.length, 2);
+  assert.equal(res.json.data.valid[0].video.video_fingerprint.length, 64);
+  assert.ok(res.json.data.valid[0].fittingPlatforms.includes('tiktok'));
+});
+
+test('blocks internal and loopback webhook destinations', async () => {
+  const localhostRes = await call('POST', '/api/webhooks/dispatch', {
+    url: 'http://127.0.0.1:8080/hook',
+    event: 'test.ping',
+  });
+  assert.equal(localhostRes.status, 400);
+
+  const metaRes = await call('POST', '/api/webhooks/dispatch', {
+    url: 'http://169.254.169.254/latest/meta-data/',
+    event: 'test.ping',
+  });
+  assert.equal(metaRes.status, 400);
+
+  const schemeRes = await call('POST', '/api/webhooks/dispatch', {
+    url: 'file:///etc/passwd',
+    event: 'test.ping',
+  });
+  assert.equal(schemeRes.status, 400);
+});
+
+test('neutralizes spreadsheet formulas in CSV export', async () => {
+  const res = await fetch(`${base}/api/cycles/export/csv`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      cycles: [
+        {
+          cycle_id: '11111111-1111-4111-8111-111111111111',
+          timestamp_utc: '2026-12-26T00:00:00.000Z',
+          video_fingerprint: 'a'.repeat(64),
+          platforms: {
+            youtube: {
+              status: 'live',
+              variant_id: '=cmd|test',
+              url: 'https://example.com',
+              metrics_1h: { views: 10 },
+            },
+          },
+        },
+      ],
+    }),
+  });
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.ok(text.includes("'=cmd|test"));
+});
+
+

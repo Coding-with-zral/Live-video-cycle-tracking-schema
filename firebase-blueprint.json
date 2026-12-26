@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "Video": {
+      "title": "Video",
+      "description": "A source video asset registered by the user for multi-platform publishing.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "tags": { "type": "array", "description": "Up to 20 short keyword tags" },
+        "file_path": { "type": "string", "maxLength": 1000 },
+        "duration": { "type": "number" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "fps": { "type": "integer" },
+        "audio_spec": { "type": "string", "maxLength": 100 },
+        "video_fingerprint": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "duration", "width", "height", "fps", "video_fingerprint", "createdAt", "updatedAt"]
+    },
+    "Cycle": {
+      "title": "Cycle",
+      "description": "A schema-validated publish cycle envelope emitted after publishing a video across platforms.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cycle_id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "video_id": { "type": "string", "maxLength": 128 },
+        "video_title": { "type": "string", "maxLength": 200 },
+        "video_fingerprint": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "timestamp_utc": { "type": "string", "maxLength": 64 },
+        "trigger_source": { "type": "string", "enum": ["manual", "repost", "batch", "schedule"] },
+        "platforms": { "type": "object" },
+        "errors": { "type": "array" },
+        "optimization_insights": { "type": "array" },
+        "next_cycle_recommendations": { "type": "array" },
+        "total_views": { "type": "integer" },
+        "avg_retention": { "type": "number" },
+        "engagement_rate": { "type": "number" },
+        "has_errors": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "cycle_id", "video_fingerprint", "timestamp_utc", "trigger_source", "platforms", "errors", "optimization_insights", "next_cycle_recommendations", "total_views", "avg_retention", "engagement_rate", "has_errors", "createdAt"]
+    },
+    "Schedule": {
+      "title": "Schedule",
+      "description": "A one-time or recurring repost queue definition for a registered video.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "videoId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "videoTitle": { "type": "string", "maxLength": 200 },
+        "platforms": { "type": "array" },
+        "cadence": { "type": "string", "enum": ["once", "hourly", "daily", "weekly"] },
+        "intervalMinutes": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "nextRunAtMs": { "type": "integer" },
+        "lastRunAtMs": { "type": "integer" },
+        "lastCycleId": { "type": "string", "maxLength": 64 },
+        "runCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "label", "videoId", "videoTitle", "platforms", "cadence", "intervalMinutes", "enabled", "nextRunAtMs", "runCount", "createdAt", "updatedAt"]
+    },
+    "Webhook": {
+      "title": "Webhook",
+      "description": "An outbound webhook notification endpoint subscribed to cycle events.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 500, "pattern": "^https?://.+" },
+        "events": { "type": "array" },
+        "enabled": { "type": "boolean" },
+        "hasSecret": { "type": "boolean" },
+        "secretValue": { "type": "string", "maxLength": 256 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "label", "url", "events", "enabled", "hasSecret", "createdAt", "updatedAt"]
+    },
+    "WebhookLog": {
+      "title": "WebhookLog",
+      "description": "A delivery attempt log entry for an outbound webhook notification.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "webhookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "webhookLabel": { "type": "string", "maxLength": 120 },
+        "event": { "type": "string", "enum": ["cycle.completed", "cycle.failed", "alert.threshold", "test.ping"] },
+        "statusCode": { "type": "integer" },
+        "success": { "type": "boolean" },
+        "latencyMs": { "type": "integer" },
+        "error": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "webhookId", "webhookLabel", "event", "statusCode", "success", "latencyMs", "createdAt"]
+    },
+    "RulesSettings": {
+      "title": "RulesSettings",
+      "description": "Per-user optimization engine thresholds and per-platform fault simulation configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "breakoutViews": { "type": "integer" },
+        "breakoutScore": { "type": "number" },
+        "underperformerRatio": { "type": "number" },
+        "lowRetentionFloor": { "type": "number" },
+        "republishViewsThreshold": { "type": "integer" },
+        "republishSharesThreshold": { "type": "integer" },
+        "alertMinViews": { "type": "integer" },
+        "alertMinRetention": { "type": "number" },
+        "faultModes": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "breakoutViews", "breakoutScore", "underperformerRatio", "lowRetentionFloor", "republishViewsThreshold", "republishSharesThreshold", "alertMinViews", "alertMinRetention", "faultModes", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/Video" },
+      "description": "Source video library owned by a specific authenticated user."
+    },
+    "/users/{userId}/cycles/{cycleId}": {
+      "schema": { "$ref": "#/entities/Cycle" },
+      "description": "Published cycle envelopes owned by a specific authenticated user."
+    },
+    "/users/{userId}/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/Schedule" },
+      "description": "Scheduled and recurring repost jobs owned by a specific authenticated user."
+    },
+    "/users/{userId}/webhooks/{webhookId}": {
+      "schema": { "$ref": "#/entities/Webhook" },
+      "description": "Outbound webhook endpoint definitions owned by a specific authenticated user."
+    },
+    "/users/{userId}/webhookLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WebhookLog" },
+      "description": "Outbound webhook delivery history owned by a specific authenticated user."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/RulesSettings" },
+      "description": "Optimizer threshold rules and fault simulator toggles owned by a specific authenticated user."
+    }
+  }
+}
