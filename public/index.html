@@ -22,14 +22,117 @@
   </script>
 </head>
 <body>
-  <div id="auth-gate" class="auth-gate" hidden>
-    <div class="auth-card">
-      <div class="brand-wordmark" style="margin-bottom: 8px;">CycleTrack</div>
-      <h1 class="auth-title">Sign in to your video pipeline workspace</h1>
-      <p class="auth-subtitle">Your videos, cycle histories, repost schedules, webhook endpoints, and custom optimization rules sync privately to your account.</p>
-      <button type="button" id="btn-google-signin" class="btn btn-primary btn-full">Continue with Google</button>
-      <p id="auth-error" class="form-error" hidden></p>
-    </div>
+  <div id="auth-gate" class="landing" hidden>
+    <header class="landing-header">
+      <a href="#top" class="brand-wordmark">CycleTrack</a>
+      <nav class="landing-nav" aria-label="Overview sections">
+        <a href="#how-it-works">How it works</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#platforms">Platforms</a>
+      </nav>
+      <button type="button" class="btn btn-primary" data-action="google-signin">Sign in</button>
+    </header>
+
+    <main id="top" class="landing-main">
+      <section class="landing-hero">
+        <p class="landing-kicker">Cross-platform video pipeline</p>
+        <h1 class="landing-title">Publish one video everywhere, then track what happens next.</h1>
+        <p class="landing-lead">
+          CycleTrack organizes your video library, runs structured publish cycles across YouTube, TikTok, Instagram, X, and Facebook, measures first-hour performance trends, schedules reposts, and flags underperforming clips in one calm workspace.
+        </p>
+        <div class="landing-cta-row">
+          <button type="button" id="btn-google-signin" class="btn btn-primary btn-lg">Continue with Google</button>
+          <a href="#how-it-works" class="btn-link landing-secondary-link">See how it works</a>
+        </div>
+        <p id="auth-error" class="form-error" hidden></p>
+      </section>
+
+      <section id="how-it-works" class="landing-section">
+        <h2 class="landing-section-title">How it works</h2>
+        <div class="landing-steps">
+          <div class="landing-step">
+            <span class="landing-step-num mono">01</span>
+            <h3>Add or import your videos</h3>
+            <p>Enter a clip directly or import up to 50 rows from CSV or JSON. CycleTrack checks duration and aspect ratio fit before anything goes out.</p>
+          </div>
+          <div class="landing-step">
+            <span class="landing-step-num mono">02</span>
+            <h3>Run a publish cycle</h3>
+            <p>Dispatch videos to any combination of platforms in a single tracked run. Optional fault simulation lets you safely test retries and error handling.</p>
+          </div>
+          <div class="landing-step">
+            <span class="landing-step-num mono">03</span>
+            <h3>Review trends and automate</h3>
+            <p>Compare views, retention, and engagement across cycles, schedule recurring repost queues, and trigger signed webhook alerts when thresholds drop.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="capabilities" class="landing-section">
+        <h2 class="landing-section-title">What you can do inside</h2>
+        <dl class="landing-index">
+          <div class="landing-index-row">
+            <dt>Multi-cycle trends</dt>
+            <dd>Plot views, retention rate, and engagement over your last 7, 30, or all stored cycles with per-platform toggles.</dd>
+          </div>
+          <div class="landing-index-row">
+            <dt>Bulk import and batch publishing</dt>
+            <dd>Validate CSV or JSON spreadsheets upfront, preview platform compatibility, and run cycles for multiple videos at once.</dd>
+          </div>
+          <div class="landing-index-row">
+            <dt>Recurring repost schedules</dt>
+            <dd>Queue one-time, hourly, daily, or weekly reposts. Run them on demand or automatically while your workspace tab is open.</dd>
+          </div>
+          <div class="landing-index-row">
+            <dt>Webhook notifications</dt>
+            <dd>Send signed POST updates on completion, errors, or alert breaches, with built-in test deliveries and full delivery logs.</dd>
+          </div>
+          <div class="landing-index-row">
+            <dt>Custom rules and fault testing</dt>
+            <dd>Tune breakout, retention, and repost thresholds to fit your channel, and inject simulated timeouts or 503 failures per platform.</dd>
+          </div>
+          <div class="landing-index-row">
+            <dt>JSON schema validator</dt>
+            <dd>Check any cycle payload against the required data contract and export cycle histories as CSV or JSON whenever you need.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="platforms" class="landing-section">
+        <h2 class="landing-section-title">Supported platforms</h2>
+        <p class="landing-section-note">Each adapter tracks aspect ratio, maximum duration, and first-hour engagement metrics.</p>
+        <div class="landing-platforms">
+          <div class="landing-platform-row">
+            <span class="landing-platform-name">YouTube</span>
+            <span class="landing-platform-meta mono">16:9 · up to 60 min · standard video</span>
+          </div>
+          <div class="landing-platform-row">
+            <span class="landing-platform-name">TikTok</span>
+            <span class="landing-platform-meta mono">9:16 · up to 60 sec · vertical short</span>
+          </div>
+          <div class="landing-platform-row">
+            <span class="landing-platform-name">Instagram</span>
+            <span class="landing-platform-meta mono">9:16 · up to 90 sec · reels</span>
+          </div>
+          <div class="landing-platform-row">
+            <span class="landing-platform-name">X</span>
+            <span class="landing-platform-meta mono">16:9 · up to 140 sec · short clip</span>
+          </div>
+          <div class="landing-platform-row">
+            <span class="landing-platform-name">Facebook</span>
+            <span class="landing-platform-meta mono">16:9 · up to 240 min · feed video</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <span class="meta-line">CycleTrack · Private per-account cloud workspace</span>
+      <div class="landing-footer-actions">
+        <button type="button" class="sidebar-link-btn" data-action="toggle-theme" id="landing-theme-toggle">Switch theme</button>
+        <button type="button" class="sidebar-link-btn" data-action="google-signin">Sign in</button>
+      </div>
+    </footer>
   </div>
 
   <div id="app-shell" class="app-shell" hidden>

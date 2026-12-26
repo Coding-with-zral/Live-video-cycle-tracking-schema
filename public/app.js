@@ -37,11 +37,11 @@ const VIEW_LABELS = {
 };
 
 const PLATFORM_COLORS = {
-  youtube: '#2563eb',
+  youtube: 'var(--text-primary)',
   tiktok: '#0d9488',
   instagram: '#d97706',
-  x: '#64748b',
-  facebook: '#7c3aed',
+  x: 'var(--text-muted)',
+  facebook: '#6366f1',
 };
 
 const FAULT_LABELS = {
@@ -715,8 +715,8 @@ function renderOverview() {
   return `
     <div class="page-header">
       <div>
-        <h1 class="page-title">Pipeline Overview</h1>
-        <p class="page-subtitle">Cloud-synced cross-platform metrics, cycle trends, and optimization signals${activeFaults.length ? ` · <span class="state-warn">Fault simulator active (${activeFaults.length})</span>` : ''}.</p>
+        <h1 class="page-title">Overview</h1>
+        <p class="page-subtitle">Publish one video across five platforms, measure first-hour trends, and spot what to adjust next${activeFaults.length ? ` · <span class="state-warn">Fault simulator active (${activeFaults.length})</span>` : ''}.</p>
       </div>
       <div class="header-actions">
         ${state.videos.length === 0 ? `<button type="button" class="btn btn-secondary" id="btn-seed-samples">Load Sample Library</button>` : ''}
@@ -724,6 +724,30 @@ function renderOverview() {
         <button type="button" class="btn btn-secondary" data-action="open-add-video">Add Video</button>
       </div>
     </div>
+
+    ${
+      state.cycles.length < 3
+        ? `
+          <section class="guide-strip" aria-label="How CycleTrack works">
+            <div class="guide-step">
+              <span class="guide-step-num mono">01</span>
+              <h2 class="guide-step-title">Add or import videos</h2>
+              <p class="guide-step-text">Save clips one at a time or import a CSV/JSON batch to check duration and aspect ratio fit.</p>
+            </div>
+            <div class="guide-step">
+              <span class="guide-step-num mono">02</span>
+              <h2 class="guide-step-title">Run a publish cycle</h2>
+              <p class="guide-step-text">Dispatch a video across YouTube, TikTok, Instagram, X, and Facebook in one tracked run.</p>
+            </div>
+            <div class="guide-step">
+              <span class="guide-step-num mono">03</span>
+              <h2 class="guide-step-title">Track, schedule, and alert</h2>
+              <p class="guide-step-text">Compare cycle trends, automate repost queues, and send webhook alerts when results dip.</p>
+            </div>
+          </section>
+        `
+        : ''
+    }
 
     <section class="kpi-grid" aria-label="Summary metrics">
       <div class="kpi-card">
@@ -864,7 +888,7 @@ function renderVideos() {
     <div class="page-header">
       <div>
         <h1 class="page-title">Video Library</h1>
-        <p class="page-subtitle">Import videos in bulk, check platform duration fit, and batch publish cycles.</p>
+        <p class="page-subtitle">Store videos, import spreadsheets in bulk, verify platform fit, and publish multiple clips together.</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-secondary" id="btn-open-bulk-import">Bulk Import</button>
@@ -968,7 +992,7 @@ function renderCycles() {
     <div class="page-header">
       <div>
         <h1 class="page-title">Cycles History</h1>
-        <p class="page-subtitle">Filter, compare side-by-side, inspect raw envelopes, and export CSV reports.</p>
+        <p class="page-subtitle">Browse every publish run, compare two cycles side-by-side, inspect raw output, or export to CSV.</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-secondary" id="btn-compare-cycles" ${state.compareIds.length !== 2 ? 'disabled' : ''}>Compare (${state.compareIds.length}/2)</button>
@@ -1050,7 +1074,7 @@ function renderSchedules() {
     <div class="page-header">
       <div>
         <h1 class="page-title">Repost Schedules</h1>
-        <p class="page-subtitle">Automate one-time or recurring repost queues (runs automatically while this tab is open, or on demand).</p>
+        <p class="page-subtitle">Queue one-time or recurring reposts. Active schedules run automatically while this tab stays open, or anytime on demand.</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-primary" id="btn-open-add-schedule">New Schedule</button>
@@ -1110,7 +1134,7 @@ function renderWebhooks() {
     <div class="page-header">
       <div>
         <h1 class="page-title">Webhook Notifications</h1>
-        <p class="page-subtitle">Send signed POST payloads when cycles complete, fail, or breach alert thresholds.</p>
+        <p class="page-subtitle">Notify external tools whenever a cycle finishes, encounters an error, or drops below your alert thresholds.</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-primary" id="btn-open-add-webhook">Add Webhook</button>
@@ -1217,7 +1241,7 @@ function renderRules() {
     <div class="page-header">
       <div>
         <h1 class="page-title">Rules &amp; Fault Testing</h1>
-        <p class="page-subtitle">Tune optimizer thresholds, configure alert triggers, and simulate platform failures to verify retries.</p>
+        <p class="page-subtitle">Set the thresholds that trigger insights and alerts, and simulate platform failures to test how your workflow responds.</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-secondary" id="btn-preview-rules" ${!latest ? 'disabled' : ''}>Preview on Latest Cycle</button>
@@ -1328,7 +1352,7 @@ function renderValidator() {
     <div class="page-header">
       <div>
         <h1 class="page-title">Cycle JSON Validator</h1>
-        <p class="page-subtitle">Validate any payload against the canonical Zod cycle contract before ingest.</p>
+        <p class="page-subtitle">Paste any cycle JSON record to confirm it matches CycleTrack's required format before saving or importing.</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-secondary" id="btn-load-latest">Load Latest Cycle</button>
@@ -1397,7 +1421,7 @@ function renderPlatforms() {
     <div class="page-header">
       <div>
         <h1 class="page-title">Platforms &amp; Adapters</h1>
-        <p class="page-subtitle">Variant aspect profiles, credential status, and active simulator settings.</p>
+        <p class="page-subtitle">See supported aspect ratios, duration limits, connection modes, and any active fault simulations for each platform.</p>
       </div>
     </div>
 
@@ -2114,9 +2138,9 @@ function openCompareModal() {
   els.modalCompare.hidden = false;
 }
 
-// Static Event Bindings
-els.btnGoogleSignIn.addEventListener('click', async () => {
+async function triggerGoogleSignIn(triggerBtn) {
   els.authError.hidden = true;
+  if (triggerBtn) triggerBtn.disabled = true;
   els.btnGoogleSignIn.disabled = true;
   try {
     await signInWithGoogle();
@@ -2124,8 +2148,22 @@ els.btnGoogleSignIn.addEventListener('click', async () => {
     els.authError.textContent = friendlyError(err);
     els.authError.hidden = false;
   } finally {
+    if (triggerBtn) triggerBtn.disabled = false;
     els.btnGoogleSignIn.disabled = false;
   }
+}
+
+function toggleColorTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  try {
+    localStorage.setItem('cycletrack-theme', isDark ? 'dark' : 'light');
+  } catch {}
+}
+
+// Static Event Bindings
+els.btnGoogleSignIn.addEventListener('click', (e) => triggerGoogleSignIn(e.currentTarget));
+document.querySelectorAll('[data-action="google-signin"]').forEach((btn) => {
+  btn.addEventListener('click', (e) => triggerGoogleSignIn(e.currentTarget));
 });
 
 els.btnSignOut.addEventListener('click', async () => {
@@ -2143,11 +2181,9 @@ els.mobileMenuBtn.addEventListener('click', () => {
 });
 els.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
 
-els.themeToggle.addEventListener('click', () => {
-  const isDark = document.documentElement.classList.toggle('dark');
-  try {
-    localStorage.setItem('cycletrack-theme', isDark ? 'dark' : 'light');
-  } catch {}
+els.themeToggle.addEventListener('click', toggleColorTheme);
+document.querySelectorAll('[data-action="toggle-theme"]').forEach((btn) => {
+  btn.addEventListener('click', toggleColorTheme);
 });
 
 els.btnRunCycleTop.addEventListener('click', openRunCycleModal);
