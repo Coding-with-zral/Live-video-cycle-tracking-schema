@@ -54,3 +54,17 @@ test('defaults are applied for optional arrays', () => {
   assert.deepEqual(errors, []);
   assert.deepEqual(next_cycle_recommendations, []);
 });
+
+
+test('allows a subset of platforms, including no successful platforms', () => {
+  assert.deepEqual(Object.keys(validateCycle(validCycle).platforms), ['youtube']);
+  assert.deepEqual(validateCycle({ ...validCycle, platforms: {} }).platforms, {});
+  assert.throws(() => validateCycle({
+    ...validCycle, platforms: { unsupported: validCycle.platforms.youtube },
+  }));
+});
+
+test('preserves previously accepted UUID-shaped cycle ids', () => {
+  const cycle_id = '12345678-1234-1234-1234-123456789abc';
+  assert.equal(validateCycle({ ...validCycle, cycle_id }).cycle_id, cycle_id);
+});
