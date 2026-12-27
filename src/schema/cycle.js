@@ -46,10 +46,12 @@ const recommendationSchema = z.object({
 });
 
 export const cycleSchema = z.object({
-  cycle_id: z.string().uuid(),
+  // Preserve the existing UUID-shaped identifier contract (Zod 3 accepted it).
+  cycle_id: z.guid(),
   video_fingerprint: z.string().regex(/^[a-f0-9]{64}$/, 'must be a sha256 hex digest'),
   timestamp_utc: z.string().datetime({ offset: true }),
-  platforms: z.record(
+  // A cycle can target any subset of the supported platforms.
+  platforms: z.partialRecord(
     z.enum(['youtube', 'tiktok', 'instagram', 'x', 'facebook']),
     platformEntrySchema
   ),
