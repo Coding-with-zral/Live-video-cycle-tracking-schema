@@ -1,0 +1,37 @@
+import {readFile,writeFile,mkdir,rm,copyFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import {build} from 'esbuild';
+const root=fileURLToPath(new URL('../',import.meta.url)),here=path.join(root,'preview'),dist=path.join(root,'dist-preview');
+await rm(dist,{recursive:true,force:true});await mkdir(dist,{recursive:true});
+let app=await readFile(path.join(root,'public/app.js'),'utf8');
+app=app.replace("from '/firebaseClient.js'","from './localStore.js'").replace('async function api(path, options = {}) {','async function unusedNetworkAPI(path, options = {}) {');
+const start=app.indexOf('async function unusedNetworkAPI'),end=app.indexOf('function computeOverview',start);
+if(start<0||end<0)throw Error('Upstream API adapter changed; re-evaluate preview safety.');
+app=app.slice(0,start)+app.slice(end);
+const csvStart=app.indexOf("    const res = await fetch('/api/cycles/export/csv'"),csvEnd=app.indexOf('    const url = URL.createObjectURL(blob);',csvStart);
+if(csvStart<0||csvEnd<0)throw Error('Upstream export changed');
+app=app.slice(0,csvStart)+"    const blob = new Blob([cyclesCsv(state.cycles)], {type:'text/csv'});\n"+app.slice(csvEnd);
+app="import {api, cyclesCsv} from './localApi.js';\n"+app;
+app=app.replaceAll('Video saved to cloud library','Sample saved in this tab').replaceAll('Test webhook delivered','Simulated webhook result').replaceAll('Could not load your cloud data','Could not load sample data').replaceAll('Published successfully','Simulation completed').replaceAll('https://cdn.example.com','https://example.invalid');
+app=app.replace('els.bulkInput.value = await file.text();',"if (file.size > 1_000_000) { toast('Sample metadata file must be under 1 MB'); return; }\n  els.bulkInput.value = await file.text();");
+if(/\bfetch\s*\(|XMLHttpRequest|WebSocket\s*\(|firebaseClient\.js/.test(app))throw Error('Network code detected in preview app');
+let html=await readFile(path.join(root,'public/index.html'),'utf8');
+html=html.replace(/\s*<link[^>]*href="https:\/\/fonts[^>]*>/g,'').replace(/<script>\s*\(function \(\) \{[\s\S]*?<\/script>/,'<script src="/theme.js"></script>');
+html=html.replaceAll('Continue with Google','Open sample workspace').replaceAll('Sign in','Open demo').replaceAll('Sign Out','Close demo & clear samples').replaceAll('https://cdn.example.com','https://example.invalid');
+html=html.replace('<body>','<body><aside role="note" style="padding:10px;text-align:center;background:#e6f4f1;color:#12433e;position:relative;z-index:25">Noncommercial demo · Synthetic metadata and metrics only. Nothing is published, streamed, tracked or transmitted; no account, cloud storage, webhooks or real credentials. Data exists only in this tab. Do not enter personal information.</aside>');
+html=html.replace('id="webhook-url" required','id="webhook-url" value="https://example.invalid/webhook" readonly required').replace('id="webhook-secret"','id="webhook-secret" disabled');
+html=html.replace('id="inline-path"','id="inline-path" readonly value="https://example.invalid/sample.mp4"').replace('id="video-file-path"','id="video-file-path" readonly value="https://example.invalid/sample.mp4"');
+html=html.replaceAll('Dispatch videos to any combination of platforms in a single tracked run.','Simulate dispatch to any combination of platforms in a single local run.').replaceAll('Send signed POST updates on completion, errors, or alert breaches, with built-in test deliveries and full delivery logs.','Explore fictional webhook configuration and delivery logs; all external deliveries are disabled.').replaceAll('Publish one video everywhere, then track what happens next.','Preview cross-platform video publishing, then explore sample results.');
+await writeFile(path.join(dist,'index.html'),html);
+await writeFile(path.join(dist,'theme.js'),"try { if(localStorage.getItem('cycletrack-theme')==='dark') document.documentElement.classList.add('dark'); } catch {}");
+const fontFamilies=[['dm-sans',['400','500','600']],['jetbrains-mono',['400','500']],['plus-jakarta-sans',['500','600','700']]];
+let fonts='';
+for(const [family,weights] of fontFamilies)for(const weight of weights){
+ const css=await readFile(path.join(here,'node_modules','@fontsource',family,'latin-'+weight+'.css'),'utf8');
+ const file=family+'-latin-'+weight+'-normal.woff2';
+ await copyFile(path.join(here,'node_modules','@fontsource',family,'files',file),path.join(dist,file));
+ fonts+=css.replace(/\.\/files\//g,'/').replace(/,\s*url\([^)]*\.woff\)\s*format\([^)]*\)/g,'')+'\n';
+}
+await writeFile(path.join(dist,'styles.css'),fonts+await readFile(path.join(root,'public/styles.css'),'utf8'));
+await build({stdin:{contents:app,resolveDir:here,sourcefile:'preview-app.js'},bundle:true,format:'iife',platform:'browser',outfile:path.join(dist,'app.js'),nodePaths:[path.join(here,'node_modules')],minify:true});

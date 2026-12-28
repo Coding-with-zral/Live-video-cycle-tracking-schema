@@ -162,3 +162,7 @@ project.
     utils/              # http helpers, store, video/fingerprint/variant utils, seed
   tests/                # unit + API integration tests
 ```
+
+## Noncommercial Vercel demonstration
+
+Deploy repository root with Other framework, install `npm ci --prefix preview`, build `npm run build --prefix preview`, output `dist-preview`. This preserves the latest landing and dashboard design and uses only fictional video metadata, simulated metrics, local cycle optimization and schema validation. No user account, camera, upload/stream, cloud database, live platform, webhook transmission or paid integration. The sample workspace uses tab memory; reload or close it to clear data. Do not provide personal data or credentials. No environment variables required. The separate original server and Firebase app are not included in public output.

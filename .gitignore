@@ -9,3 +9,6 @@ data/
 # this service. Tracked in their own repositories.
 HAUZRAL-TECHNOLOGIES/
 mobile web/
+
+/preview/node_modules/
+/dist-preview/
