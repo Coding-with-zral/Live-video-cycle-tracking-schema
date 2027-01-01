@@ -1,0 +1,21 @@
+name: CycleTrack manual tracking verification
+on:
+  push:
+    branches: [release/manual-tracking-20270101]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: preview/package-lock.json
+      - run: npm ci --prefix preview
+      - run: npm audit --prefix preview --omit=dev --audit-level=high
+      - run: npm run build --prefix preview
+      - run: npm test --prefix preview

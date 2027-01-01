@@ -23,7 +23,9 @@ html=html.replace('<body>','<body><aside role="note" style="padding:10px;text-al
 html=html.replace('id="webhook-url" required','id="webhook-url" value="https://example.invalid/webhook" readonly required').replace('id="webhook-secret"','id="webhook-secret" disabled');
 html=html.replace('id="inline-path"','id="inline-path" readonly value="https://example.invalid/sample.mp4"').replace('id="video-file-path"','id="video-file-path" readonly value="https://example.invalid/sample.mp4"');
 html=html.replaceAll('Dispatch videos to any combination of platforms in a single tracked run.','Simulate dispatch to any combination of platforms in a single local run.').replaceAll('Send signed POST updates on completion, errors, or alert breaches, with built-in test deliveries and full delivery logs.','Explore fictional webhook configuration and delivery logs; all external deliveries are disabled.').replaceAll('Publish one video everywhere, then track what happens next.','Preview cross-platform video publishing, then explore sample results.');
+html=html.replace('Noncommercial demo · Synthetic metadata and metrics only.', 'Noncommercial demo · Synthetic metadata and metrics only. <a href="/tracker.html" style="font-weight:700;text-decoration:underline">Track real published posts manually →</a>');
 await writeFile(path.join(dist,'index.html'),html);
+for(const file of ['tracker.html','tracker.css','tracker.js'])await copyFile(path.join(here,file),path.join(dist,file));
 await writeFile(path.join(dist,'theme.js'),"try { if(localStorage.getItem('cycletrack-theme')==='dark') document.documentElement.classList.add('dark'); } catch {}");
 const fontFamilies=[['dm-sans',['400','500','600']],['jetbrains-mono',['400','500']],['plus-jakarta-sans',['500','600','700']]];
 let fonts='';
